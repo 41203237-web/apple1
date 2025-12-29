@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vibe Coding 番茄鐘</title>
+    <style>
+        :root {
+            --bg-color: #FFF9C4; /* 淺黃色 */
+            --tomato-color: #FF5722; /* 橘紅色 */
+        }
+
+        body {
+            background-color: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            font-family: 'Arial', sans-serif;
+            transition: background-color 0.3s;
+        }
+
+        /* 鬧鈴背景動畫 */
+        .alarm-active {
+            animation: flash-bg 0.5s infinite;
+        }
+
+        @keyframes flash-bg {
+            0%, 100% { background-color: #FFF9C4; }
+            50% { background-color: #4E342E; } /* 深咖啡色 */
+        }
+
+        /* 番茄鐘主體 */
+        #pomodoro-clock {
+            width: 500px;
+            height: 500px;
+            background-color: var(--tomato-color);
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            position: relative;
+            border: 8px solid #E64A19;
+        }
+
+        /* 顯示時間 */
+        #timer-display {
+            font-size: 80px;
+            color: white;
+            margin-bottom: 20px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* 倒數3分鐘內的閃爍效果 */
+        .warning {
+            font-weight: bold;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* 控制面板 */
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 5px;
+            color: white;
+        }
+
+        input {
+            width: 50px;
+            padding: 5px;
+            border-radius: 5px;
+            border: none;
+            text-align: center;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            border: none;
+            border-radius: 20px;
+            background-color: white;
+            color: var(--tomato-color);
+            font-weight: bold;
+            transition: transform 0.1s;
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        button:hover {
+            background-color: #f0f0f0;
+        }
+    </style>
+</head>
+<body id="body-bg">
+
+    <div id="pomodoro-clock">
+        <div id="timer-display">00:00</div>
+        
+        <div class="controls">
+            <div class="input-group">
+                <input type="number" id="min-input" placeholder="分" min="0" max="99" value="25">
+                <span>:</span>
+                <input type="number" id="sec-input" placeholder="秒" min="0" max="59" value="00">
+            </div>
+
+            <div class="btn-group">
+                <button onclick="startTimer()">開始</button>
+                <button onclick="resetTimer()">清除</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let countdown;
+        let timeLeft;
+        const display = document.getElementById('timer-display');
+        const body = document.getElementById('body-bg');
+        const minInput = document.getElementById('min-input');
+        const secInput = document.getElementById('sec-input');
+
+        function updateDisplay(seconds) {
+            const m = Math.floor(seconds / 60);
+            const s = seconds % 60;
+            const displayStr = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+            display.textContent = displayStr;
+
+            // 5. 計時截止前3分鐘時（180秒），數字閃爍且加粗
+            if (seconds <= 180 && seconds > 0) {
+                display.classList.add('warning');
+            } else {
+                display.classList.remove('warning');
+            }
+        }
+
+        function startTimer() {
+            clearInterval(countdown);
+            body.classList.remove('alarm-active');
+
+            let mins = parseInt(minInput.value) || 0;
+            let secs = parseInt(secInput.value) || 0;
+            
+            // 限制最大 99:59
+            timeLeft = Math.min((mins * 60) + secs, 5999);
+
+            if (timeLeft <= 0) return;
+
+            updateDisplay(timeLeft);
+
+            countdown = setInterval(() => {
+                timeLeft--;
+                updateDisplay(timeLeft);
+
+                if (timeLeft <= 0) {
+                    clearInterval(countdown);
+                    // 6. 計時截止時背景交互顯示
+                    body.classList.add('alarm-active');
+                    display.classList.remove('warning');
+                }
+            }, 1000);
+        }
+
+        function resetTimer() {
+            clearInterval(countdown);
+            timeLeft = 0;
+            updateDisplay(0);
+            body.classList.remove('alarm-active');
+            minInput.value = 25;
+            secInput.value = 0;
+        }
+    </script>
+</body>
+</html>
